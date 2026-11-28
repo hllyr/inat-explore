@@ -49,3 +49,25 @@ Daily histogram: runs from first to last sighting in the date range, with zeros 
 
 ## "That's interesting" log
 -
+
+## GBIF UK DOWNLOAD
+- 6.5 million rows, iNaturalist research grade, UK. Folder gbif-uk/ (git-ignored)
+- DOI: <copy from the GBIF download page>
+- read with: read_csv(FILE, delim='\t', quote='')
+- use DuckDB, not pandas, for the full file (8 GB RAM)
+
+THINGS I NOTICED
+- eventDate is text with mixed formats (date only, date+time).
+  use the year/month/day columns, or the first 10 characters as a date
+- coordinateUncertaintyInMeters ranges from ~5 m to 1000+ m, sometimes NULL
+- obscured records are placed randomly within ~20 km, so they look precise but aren't
+- seed head/leaves are counted, bluebell record in July doesn't mean bluebells are flowering, iNaturalist has optional annotations for flowering/fruiting, could be worth looking into
+- newest record in download: 2026-11-16 (downloaded 27 Nov), so about 11 days behind
+- recent weeks are incomplete (records still reaching research grade)
+- 2026 counts are not comparable to full years
+
+DECISIONS
+- keep everything for now. never edit raw; filters go in a "clean" step
+  so they can be added later
+- measure before deciding: % of records with uncertainty NULL / <=1 km / <=5 km
+- accuracy rule may differ per feature (coverage vs near me)

@@ -1,8 +1,7 @@
 from pyinaturalist import get_observation_histogram
 import pandas as pd
 import os
-
-os.makedirs("data", exist_ok=True)
+import duckdb
 
 UK_PLACE_ID = 6857
 QUALITY = "research"
@@ -27,6 +26,8 @@ def save_counts(taxon_id, year):
     s = pd.Series(raw, name="count")
     s.index.name = "date"
     s.to_csv(path)
+
+os.makedirs("data", exist_ok=True)
 
 for taxon_id in SPECIES:
     for year in YEARS:
