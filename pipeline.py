@@ -14,7 +14,7 @@ def build_clean(con):
         year, 
         CASE
             WHEN coordinateUncertaintyInMeters IS NULL THEN 'unknown'
-            WHEN coordinateUncertaintyInMeters <= 1000 THEN '1km,'
+            WHEN coordinateUncertaintyInMeters <= 1000 THEN '1km'
             WHEN coordinateUncertaintyInMeters <= 5000 THEN '5km'
             ELSE 'over5km'
         END AS accuracy_band
