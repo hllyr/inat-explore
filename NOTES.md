@@ -1,3 +1,5 @@
+DOI: https://doi.org/10.15468/dl.h6xqpu
+
 6857 United Kingdom
 
 56132 Hyacinthoides non-scripta species
@@ -71,3 +73,37 @@ DECISIONS
   so they can be added later
 - measure before deciding: % of records with uncertainty NULL / <=1 km / <=5 km
 - accuracy rule may differ per feature (coverage vs near me)
+
+## Phase 0 checks (28 Nov)
+
+- 6.47M rows, all research grade. ✓
+- 97% of records are from 2019+. App starts at 2019.
+- Records grow every year (more users), so raw counts mislead.
+- Accuracy: 75% within 1 km, 19% unknown (NULL), 6% worse.
+- Hidden rare-species records have ~26 km uncertainty (160k rows).
+- 1.6% not identified to species. Dropped.
+
+Rules:
+- Near me: within 1 km only.
+- Coverage: within 5 km, plus unknown.
+
+## Three places (2019+, 10 km box)
+- Cambridge: 36k records, 426 species in mid-May. Fine.
+- Tonbridge: 4.8k records, 159 species in mid-May. Fine.
+- Benenden: 908 records, 13 species in mid-May. Too thin.
+- Rural "near me" must widen the radius or the dates.
+- 1 km rule keeps most local data.
+- Verdict: go.
+
+## GBIF lag (#6)
+- Newest record: 16 Nov. Nothing from the last 12 days.
+- Last full week: 22% below the same week in 2025.
+- Recent sightings need the iNaturalist API. ✓ (as planned)
+- Mark 2026 as incomplete in the app.
+
+## Observation ID
+- catalogNumber = iNaturalist observation ID (checked 3 on the website).
+- Use it to remove duplicates against the API in January.
+
+No duplicate IDs: every catalogNumber is unique, so no dedupe step is needed.
+No missing months, days or coordinates, so every row gets a full date and a map position.
