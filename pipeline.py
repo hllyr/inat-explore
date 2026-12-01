@@ -3,25 +3,44 @@ import duckdb
 FILE = "gbif-uk/initial_test_data.csv"
 
 def build_clean(con):
-    con.sql("""
-    CREATE OR REPLACE TABLE clean AS 
     
-    SELECT catalogNumber AS obs_id, 
-        species, decimalLatitude AS lat, 
-        decimalLongitude as lon, 
-        coordinateUncertaintyInMeters AS uncertainty_m, 
-        MAKE_DATE(year, month, day) AS obs_date, 
-        year, 
-        CASE
-            WHEN coordinateUncertaintyInMeters IS NULL THEN 'unknown'
-            WHEN coordinateUncertaintyInMeters <= 1000 THEN '1km'
-            WHEN coordinateUncertaintyInMeters <= 5000 THEN '5km'
-            ELSE 'over5km'
-        END AS accuracy_band
-    FROM raw
-    WHERE species IS NOT NULL
-    AND year >= 2019
-""").show()
+    con.sql("INSTALL spatial")
+    con.sql("LOAD spatial")
+
+    con.sql("""
+    CREATE OR REPLACE TABLE clean AS
+    WITH step1 AS (
+        SELECT catalogNumber AS obs_id,
+            species,
+            decimalLatitude AS lat,
+            decimalLongitude AS lon,
+            coordinateUncertaintyInMeters AS uncertainty_m,
+            MAKE_DATE(year, month, day) AS obs_date,
+            year,
+            recordedBy AS observer,
+            ST_Transform(ST_Point(decimalLongitude, decimalLatitude),
+                         'EPSG:4326', 'EPSG:27700', always_xy := true) AS p,
+            CASE
+                WHEN coordinateUncertaintyInMeters IS NULL THEN 'unknown'
+                WHEN coordinateUncertaintyInMeters <= 1000 THEN '1km'
+                WHEN coordinateUncertaintyInMeters <= 5000 THEN '5km'
+                ELSE 'over5km'
+            END AS accuracy_band
+        FROM raw
+        WHERE species IS NOT NULL
+          AND year >= 2019
+    ),
+    step2 AS (
+        SELECT *, ST_X(p) AS easting, ST_Y(p) AS northing
+        FROM step1
+    )
+    SELECT * EXCLUDE (p),
+        CAST(FLOOR(easting / 10000) * 10000 AS INTEGER) AS e10,
+        CAST(FLOOR(northing / 10000) * 10000 AS INTEGER) AS n10,
+        CAST(FLOOR(easting / 1000) * 1000 AS INTEGER) AS e1,
+        CAST(FLOOR(northing / 1000) * 1000 AS INTEGER) AS n1
+    FROM step2
+    """)
 
 if __name__ == "__main__":
     con = duckdb.connect("gbif-uk/inat.duckdb")
@@ -38,4 +57,12 @@ if __name__ == "__main__":
         FROM clean
         GROUP BY accuracy_band
         ORDER BY n DESC
+    """).show()
+
+    con.sql("""
+        SELECT COUNT(*) AS n_rows,
+               COUNT(e10) AS n_with_square,
+               MIN(easting), MAX(easting),
+               MIN(northing), MAX(northing)
+        FROM clean
     """).show()

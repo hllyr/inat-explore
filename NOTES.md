@@ -109,3 +109,7 @@ No duplicate IDs: every catalogNumber is unique, so no dedupe step is needed.
 No missing months, days or coordinates, so every row gets a full date and a map position.
 
 Clean step removes 287,691 rows (4.4%): 189,606 from before 2019 and 101,088 with no species (3,003 break both rules). 6,186,119 rows are left.
+
+Squares use the British National Grid (EPSG:27700): metres east and north of an origin off Scilly.
+Square label = bottom-left corner in metres: FLOOR(x / size) * size. Round down, never to the nearest.
+clean stores the 1 km and 10 km corners. Other sizes can be worked out from the 1 km one later.
