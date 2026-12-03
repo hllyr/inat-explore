@@ -42,6 +42,16 @@ def build_clean(con):
     FROM step2
     """)
 
+def build_coverage(con):
+    con.sql("""
+    CREATE OR REPLACE TABLE coverage AS
+        SELECT species, year, e10, n10, accuracy_band,
+            COUNT(*) AS n_records,
+            COUNT(DISTINCT observer) AS n_observers
+        FROM clean
+        GROUP BY species, year, e10, n10, accuracy_band
+    """)
+
 if __name__ == "__main__":
     con = duckdb.connect("gbif-uk/inat.duckdb")
     con.sql(f"""
@@ -66,3 +76,11 @@ if __name__ == "__main__":
                MIN(northing), MAX(northing)
         FROM clean
     """).show()
+
+    build_coverage(con)
+
+    con.sql("""
+        SELECT COUNT(*) AS n_rows,
+        SUM(n_records) AS total_records
+        FROM coverage
+        """).show()

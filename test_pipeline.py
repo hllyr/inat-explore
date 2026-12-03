@@ -1,5 +1,5 @@
 import duckdb
-from pipeline import build_clean
+from pipeline import build_clean, build_coverage
 
 
 def make_raw():
@@ -48,3 +48,36 @@ def test_squares():
     build_clean(con)
     result = con.sql("SELECT e10, n10, e1, n1 FROM clean WHERE obs_id = 1").fetchall()
     assert result == [(540000, 250000, 545000, 258000)]
+
+def test_coverage_counts():
+    con = duckdb.connect()  # in-memory database, empty
+    con.sql("""
+        CREATE TABLE clean AS
+        SELECT * FROM (VALUES
+            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'bob'),
+            ('Erithacus rubecula', 2024, 540000, 250000, 'unknown', 'alice'),
+            ('Turdus merula',      2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 2025, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 2024, 550000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 2024, 560000, 250000, '1km',     NULL)
+        ) AS t(species, year, e10, n10, accuracy_band, observer)
+    """)
+
+    build_coverage(con)
+
+    rows = con.sql("""
+        SELECT species, year, e10, n10, accuracy_band, n_records, n_observers
+        FROM coverage
+        ORDER BY species, year, e10, accuracy_band
+    """).fetchall()
+
+    assert rows == [
+        ('Erithacus rubecula', 2024, 540000, 250000, '1km',     3, 2),
+        ('Erithacus rubecula', 2024, 540000, 250000, 'unknown', 1, 1),
+        ('Erithacus rubecula', 2024, 550000, 250000, '1km',     1, 1),
+        ('Erithacus rubecula', 2024, 560000, 250000, '1km',     1, 0),
+        ('Erithacus rubecula', 2025, 540000, 250000, '1km',     1, 1),
+        ('Turdus merula',      2024, 540000, 250000, '1km',     1, 1),
+    ]
