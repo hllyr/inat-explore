@@ -12,6 +12,9 @@ def build_clean(con):
     WITH step1 AS (
         SELECT catalogNumber AS obs_id,
             species,
+            kingdom,
+            "class" AS taxon_class,
+            "order" AS taxon_order,
             decimalLatitude AS lat,
             decimalLongitude AS lon,
             coordinateUncertaintyInMeters AS uncertainty_m,

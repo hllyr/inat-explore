@@ -8,6 +8,9 @@ def make_raw():
         CREATE TABLE raw (
             catalogNumber BIGINT,
             species VARCHAR,
+            kingdom VARCHAR,
+            "class" VARCHAR,
+            "order" VARCHAR,
             decimalLatitude DOUBLE,
             decimalLongitude DOUBLE,
             coordinateUncertaintyInMeters DOUBLE,
@@ -19,14 +22,14 @@ def make_raw():
     """)
     con.sql("""
         INSERT INTO raw VALUES
-            (1, 'Rana temporaria', 52.2053, 0.1218, 50,   2024, 5, 1, 'alice'),
-            (2, 'Rana temporaria', 51.2,    0.3,    50,   2018, 5, 1, 'alice'),
-            (3, NULL,              51.2,    0.3,    50,   2023, 5, 1, 'bob'),
-            (4, 'Rana temporaria', 51.2,    0.3,    NULL, 2022, 5, 1, 'bob'),
-            (5, 'Rana temporaria', 51.2,    0.3,    1000, 2024, 5, 1, 'carol'),
-            (6, 'Rana temporaria', 51.2,    0.3,    1001, 2024, 5, 1, 'carol'),
-            (7, 'Rana temporaria', 51.2,    0.3,    5000, 2024, 5, 1, 'dave'),
-            (8, 'Rana temporaria', 51.2,    0.3,    5001, 2024, 5, 1, 'dave')
+            (1, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 52.2053, 0.1218, 50,   2024, 5, 1, 'alice'),
+            (2, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    50,   2018, 5, 1, 'alice'),
+            (3, NULL,              'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    50,   2023, 5, 1, 'bob'),
+            (4, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    NULL, 2022, 5, 1, 'bob'),
+            (5, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    1000, 2024, 5, 1, 'carol'),
+            (6, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    1001, 2024, 5, 1, 'carol'),
+            (7, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    5000, 2024, 5, 1, 'dave'),
+            (8, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    5001, 2024, 5, 1, 'dave')
     """)
     return con
 
@@ -48,6 +51,12 @@ def test_squares():
     build_clean(con)
     result = con.sql("SELECT e10, n10, e1, n1 FROM clean WHERE obs_id = 1").fetchall()
     assert result == [(540000, 250000, 545000, 258000)]
+
+def test_taxonomy():
+    con = make_raw()
+    build_clean(con)
+    result = con.sql("SELECT kingdom, taxon_class, taxon_order FROM clean WHERE obs_id = 1").fetchall()
+    assert result == [('Animalia', 'Amphibia', 'Anura')]
 
 def test_coverage_counts():
     con = duckdb.connect()  # in-memory database, empty
