@@ -1,5 +1,5 @@
 import duckdb
-from pipeline import build_clean, build_coverage
+from pipeline import build_clean, build_coverage, build_species_info
 
 
 def make_raw():
@@ -65,21 +65,26 @@ def test_unknown_order():
     result = con.sql("SELECT kingdom, taxon_class, taxon_order FROM clean WHERE obs_id = 9").fetchall()
     assert result == [('Animalia', 'Amphibia', 'unknown')]
 
-def test_coverage_counts():
+def make_small_clean():
     con = duckdb.connect()  # in-memory database, empty
     con.sql("""
         CREATE TABLE clean AS
         SELECT * FROM (VALUES
-            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 2024, 540000, 250000, '1km',     'bob'),
-            ('Erithacus rubecula', 2024, 540000, 250000, 'unknown', 'alice'),
-            ('Turdus merula',      2024, 540000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 2025, 540000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 2024, 550000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 2024, 560000, 250000, '1km',     NULL)
-        ) AS t(species, year, e10, n10, accuracy_band, observer)
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, '1km',     'bob'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, 'unknown', 'alice'),
+            ('Turdus merula',      'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2025, 540000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 550000, 250000, '1km',     'alice'),
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 560000, 250000, '1km',     NULL)
+        ) AS t(species, kingdom, taxon_class, taxon_order,
+               year, e10, n10, accuracy_band, observer)
     """)
+    return con
+
+def test_coverage_counts():
+    con = make_small_clean()
 
     build_coverage(con)
 
@@ -96,4 +101,20 @@ def test_coverage_counts():
         ('Erithacus rubecula', 2024, 560000, 250000, '1km',     1, 0),
         ('Erithacus rubecula', 2025, 540000, 250000, '1km',     1, 1),
         ('Turdus merula',      2024, 540000, 250000, '1km',     1, 1),
+    ]
+
+def test_species_info():
+    con = make_small_clean()
+
+    build_species_info(con)
+
+    rows = con.sql("""
+        SELECT species, kingdom, taxon_class, taxon_order, n_records
+        FROM species_info
+        ORDER BY species
+    """).fetchall()
+
+    assert rows == [
+        ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 7),
+        ('Turdus merula',      'Animalia', 'Aves', 'Passeriformes', 1),
     ]

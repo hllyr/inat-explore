@@ -55,6 +55,15 @@ def build_coverage(con):
         GROUP BY species, year, e10, n10, accuracy_band
     """)
 
+def build_species_info(con):
+    con.sql("""
+    CREATE OR REPLACE TABLE species_info AS
+        SELECT species, kingdom, taxon_class, taxon_order,
+            COUNT(*) AS n_records
+        FROM clean
+        GROUP BY species, kingdom, taxon_class, taxon_order
+    """)
+
 if __name__ == "__main__":
     con = duckdb.connect("gbif-uk/inat.duckdb")
     con.sql(f"""
@@ -87,3 +96,11 @@ if __name__ == "__main__":
         SUM(n_records) AS total_records
         FROM coverage
         """).show()
+
+    build_species_info(con)
+
+    con.sql("""
+        SELECT COUNT(*) AS n_rows,
+               COUNT(DISTINCT species) AS n_species
+        FROM species_info
+    """).show()
