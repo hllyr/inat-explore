@@ -113,3 +113,9 @@ Clean step removes 287,691 rows (4.4%): 189,606 from before 2019 and 101,088 wit
 Squares use the British National Grid (EPSG:27700): metres east and north of an origin off Scilly.
 Square label = bottom-left corner in metres: FLOOR(x / size) * size. Round down, never to the nearest.
 clean stores the 1 km and 10 km corners. Other sizes can be worked out from the 1 km one later.
+
+COALESCE(a, b): first value that isn't NULL. Used to turn missing groups into 'unknown'.
+Distinct counts can't be added up across groups. The same person can be in several groups.
+GROUPING SETS: several GROUP BYs in one query. NULL in a group column = "total for all".
+So missing groups must be 'unknown', not NULL, or totals and missing values look the same.
+JOIN copies a row once per match. A lookup table needs exactly one row per key. Check with COUNT(*) vs COUNT(DISTINCT key).
