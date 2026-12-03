@@ -12,9 +12,9 @@ def build_clean(con):
     WITH step1 AS (
         SELECT catalogNumber AS obs_id,
             species,
-            kingdom,
-            "class" AS taxon_class,
-            "order" AS taxon_order,
+            COALESCE(kingdom, 'unknown') AS kingdom,
+            COALESCE("class", 'unknown') AS taxon_class,
+            COALESCE("order", 'unknown') AS taxon_order,
             decimalLatitude AS lat,
             decimalLongitude AS lon,
             coordinateUncertaintyInMeters AS uncertainty_m,

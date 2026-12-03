@@ -29,7 +29,8 @@ def make_raw():
             (5, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    1000, 2024, 5, 1, 'carol'),
             (6, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    1001, 2024, 5, 1, 'carol'),
             (7, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    5000, 2024, 5, 1, 'dave'),
-            (8, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    5001, 2024, 5, 1, 'dave')
+            (8, 'Rana temporaria', 'Animalia', 'Amphibia', 'Anura', 51.2,    0.3,    5001, 2024, 5, 1, 'dave'),
+            (9, 'Rana temporaria', 'Animalia', 'Amphibia', NULL,    51.2,    0.3,    50,   2024, 5, 1, 'erin')
     """)
     return con
 
@@ -37,14 +38,14 @@ def test_drops_old_and_unidentified():
     con = make_raw()
     build_clean(con)
     result = con.sql("SELECT obs_id FROM clean ORDER BY obs_id").fetchall()
-    assert result == [(1,), (4,), (5,), (6,), (7,), (8,)]
+    assert result == [(1,), (4,), (5,), (6,), (7,), (8,), (9,)]
 
 
 def test_accuracy_bands():
     con = make_raw()
     build_clean(con)
     result = con.sql("SELECT obs_id, accuracy_band FROM clean ORDER BY obs_id").fetchall()
-    assert result == [(1, '1km'), (4, 'unknown'), (5, '1km'), (6, '5km'), (7, '5km'), (8, 'over5km')]
+    assert result == [(1, '1km'), (4, 'unknown'), (5, '1km'), (6, '5km'), (7, '5km'), (8, 'over5km'), (9, '1km')]
 
 def test_squares():
     con = make_raw()
@@ -57,6 +58,12 @@ def test_taxonomy():
     build_clean(con)
     result = con.sql("SELECT kingdom, taxon_class, taxon_order FROM clean WHERE obs_id = 1").fetchall()
     assert result == [('Animalia', 'Amphibia', 'Anura')]
+
+def test_unknown_order():
+    con = make_raw()
+    build_clean(con)
+    result = con.sql("SELECT kingdom, taxon_class, taxon_order FROM clean WHERE obs_id = 9").fetchall()
+    assert result == [('Animalia', 'Amphibia', 'unknown')]
 
 def test_coverage_counts():
     con = duckdb.connect()  # in-memory database, empty
