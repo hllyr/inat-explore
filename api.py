@@ -11,7 +11,7 @@ def home():
     return {"message": "hello from the wildlife map API"}
 
 @app.get("/species/{name}")
-def get_name(name):
+def get_species(name: str):
     con = duckdb.connect(DB_PATH, read_only=True)
     row = con.execute(
         """
