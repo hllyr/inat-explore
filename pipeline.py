@@ -64,6 +64,23 @@ def build_species_info(con):
         GROUP BY species, kingdom, taxon_class, taxon_order
     """)
 
+def build_square_effort(con):
+    con.sql("""
+    CREATE OR REPLACE TABLE square_effort AS
+        SELECT year, e10, n10, accuracy_band,
+            kingdom, taxon_class, taxon_order,
+            COUNT(*) AS n_all,
+            COUNT(DISTINCT observer) AS n_observers_all,
+            COUNT(DISTINCT species) AS n_species_all
+        FROM clean
+        GROUP BY GROUPING SETS (
+            (year, e10, n10, accuracy_band),
+            (year, e10, n10, accuracy_band, kingdom),
+            (year, e10, n10, accuracy_band, kingdom, taxon_class),
+            (year, e10, n10, accuracy_band, kingdom, taxon_class, taxon_order)
+        )
+    """)
+
 if __name__ == "__main__":
     con = duckdb.connect("gbif-uk/inat.duckdb")
     con.sql(f"""
@@ -103,4 +120,14 @@ if __name__ == "__main__":
         SELECT COUNT(*) AS n_rows,
                COUNT(DISTINCT species) AS n_species
         FROM species_info
+    """).show()
+
+    build_square_effort(con)
+
+    con.sql("""
+        SELECT COUNT(*) AS n_rows,
+               SUM(n_all) FILTER (WHERE kingdom IS NULL) AS level1_total,
+               (SELECT COUNT(*) FROM clean) AS clean_rows,
+               SUM(n_all) FILTER (WHERE kingdom IS NULL) = (SELECT COUNT(*) FROM clean) AS totals_match
+        FROM square_effort
     """).show()

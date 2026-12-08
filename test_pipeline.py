@@ -1,5 +1,5 @@
 import duckdb
-from pipeline import build_clean, build_coverage, build_species_info
+from pipeline import build_clean, build_coverage, build_species_info, build_square_effort
 
 
 def make_raw():
@@ -77,7 +77,8 @@ def make_small_clean():
             ('Turdus merula',      'Animalia', 'Aves', 'Passeriformes', 2024, 540000, 250000, '1km',     'alice'),
             ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2025, 540000, 250000, '1km',     'alice'),
             ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 550000, 250000, '1km',     'alice'),
-            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 560000, 250000, '1km',     NULL)
+            ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 2024, 560000, 250000, '1km',     NULL),
+            ('Rana temporaria',    'Animalia', 'Amphibia', 'Anura',     2024, 540000, 250000, '1km',     'alice')
         ) AS t(species, kingdom, taxon_class, taxon_order,
                year, e10, n10, accuracy_band, observer)
     """)
@@ -100,6 +101,7 @@ def test_coverage_counts():
         ('Erithacus rubecula', 2024, 550000, 250000, '1km',     1, 1),
         ('Erithacus rubecula', 2024, 560000, 250000, '1km',     1, 0),
         ('Erithacus rubecula', 2025, 540000, 250000, '1km',     1, 1),
+        ('Rana temporaria',    2024, 540000, 250000, '1km',     1, 1),
         ('Turdus merula',      2024, 540000, 250000, '1km',     1, 1),
     ]
 
@@ -116,5 +118,27 @@ def test_species_info():
 
     assert rows == [
         ('Erithacus rubecula', 'Animalia', 'Aves', 'Passeriformes', 7),
+        ('Rana temporaria',    'Animalia', 'Amphibia', 'Anura', 1),
         ('Turdus merula',      'Animalia', 'Aves', 'Passeriformes', 1),
+    ]
+
+def test_square_effort_observer_counted_once_overall():
+    con = make_small_clean()
+
+    build_square_effort(con)
+
+    rows = con.sql("""
+        SELECT kingdom, taxon_class, n_all, n_observers_all, n_species_all
+        FROM square_effort
+        WHERE year = 2024 AND e10 = 540000 AND n10 = 250000
+          AND accuracy_band = '1km'
+          AND taxon_order IS NULL
+          AND (kingdom IS NULL OR taxon_class IS NOT NULL)
+        ORDER BY taxon_class NULLS FIRST
+    """).fetchall()
+
+    assert rows == [
+        (None,       None,       5, 2, 3),   # level 1: alice and bob, alice counted once
+        ('Animalia', 'Amphibia', 1, 1, 1),   # alice's frog
+        ('Animalia', 'Aves',     4, 2, 2),   # alice and bob's birds
     ]
