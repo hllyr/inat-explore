@@ -96,13 +96,19 @@ def test_coverage_counts():
     """).fetchall()
 
     assert rows == [
-        ('Erithacus rubecula', 2024, 540000, 250000, '1km',     3, 2),
-        ('Erithacus rubecula', 2024, 540000, 250000, 'unknown', 1, 1),
-        ('Erithacus rubecula', 2024, 550000, 250000, '1km',     1, 1),
-        ('Erithacus rubecula', 2024, 560000, 250000, '1km',     1, 0),
-        ('Erithacus rubecula', 2025, 540000, 250000, '1km',     1, 1),
-        ('Rana temporaria',    2024, 540000, 250000, '1km',     1, 1),
-        ('Turdus merula',      2024, 540000, 250000, '1km',     1, 1),
+        ('Erithacus rubecula', 2024, 540000, 250000, '1km',      3, 2),
+        ('Erithacus rubecula', 2024, 540000, 250000, 'coverage', 4, 2),
+        ('Erithacus rubecula', 2024, 540000, 250000, 'unknown',  1, 1),
+        ('Erithacus rubecula', 2024, 550000, 250000, '1km',      1, 1),
+        ('Erithacus rubecula', 2024, 550000, 250000, 'coverage', 1, 1),
+        ('Erithacus rubecula', 2024, 560000, 250000, '1km',      1, 0),
+        ('Erithacus rubecula', 2024, 560000, 250000, 'coverage', 1, 0),
+        ('Erithacus rubecula', 2025, 540000, 250000, '1km',      1, 1),
+        ('Erithacus rubecula', 2025, 540000, 250000, 'coverage', 1, 1),
+        ('Rana temporaria',    2024, 540000, 250000, '1km',      1, 1),
+        ('Rana temporaria',    2024, 540000, 250000, 'coverage', 1, 1),
+        ('Turdus merula',      2024, 540000, 250000, '1km',      1, 1),
+        ('Turdus merula',      2024, 540000, 250000, 'coverage', 1, 1),
     ]
 
 def test_species_info():
@@ -141,4 +147,23 @@ def test_square_effort_observer_counted_once_overall():
         (None,       None,       5, 2, 3),   # level 1: alice and bob, alice counted once
         ('Animalia', 'Amphibia', 1, 1, 1),   # alice's frog
         ('Animalia', 'Aves',     4, 2, 2),   # alice and bob's birds
+    ]
+
+def test_square_effort_coverage_counts_observer_once():
+    con = make_small_clean()
+
+    build_square_effort(con)
+
+    rows = con.sql("""
+        SELECT accuracy_band, n_all, n_observers_all
+        FROM square_effort
+        WHERE year = 2024 AND e10 = 540000 AND n10 = 250000
+          AND kingdom IS NULL
+        ORDER BY accuracy_band
+    """).fetchall()
+
+    assert rows == [
+        ('1km',      5, 2),   # alice and bob
+        ('coverage', 6, 2),   # alice counted once across both bands
+        ('unknown',  1, 1),   # alice
     ]
