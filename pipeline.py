@@ -54,7 +54,8 @@ def build_coverage(con):
         FROM clean
         GROUP BY species, year, e10, n10, accuracy_band
         UNION ALL
-        SELECT species, year, e10, n10, 'coverage' AS accuracy_band,
+        -- combined = 1km + 5km + unknown counted together; over5km excluded
+        SELECT species, year, e10, n10, 'combined' AS accuracy_band,
             COUNT(*) AS n_records,
             COUNT(DISTINCT observer) AS n_observers
         FROM clean
@@ -87,7 +88,8 @@ def build_square_effort(con):
             (year, e10, n10, accuracy_band, kingdom, taxon_class, taxon_order)
         )
         UNION ALL
-        SELECT year, e10, n10, 'coverage' AS accuracy_band,
+        -- combined = 1km + 5km + unknown counted together; over5km excluded
+        SELECT year, e10, n10, 'combined' AS accuracy_band,
             kingdom, taxon_class, taxon_order,
             COUNT(*) AS n_all,
             COUNT(DISTINCT observer) AS n_observers_all,
@@ -131,9 +133,9 @@ if __name__ == "__main__":
 
     con.sql("""
         SELECT COUNT(*) AS n_rows,
-               SUM(n_records) FILTER (WHERE accuracy_band <> 'coverage') AS total_records,
-               SUM(n_records) FILTER (WHERE accuracy_band = 'coverage') AS coverage_records,
-               SUM(n_records) FILTER (WHERE accuracy_band = 'coverage')
+               SUM(n_records) FILTER (WHERE accuracy_band <> 'combined') AS total_records,
+               SUM(n_records) FILTER (WHERE accuracy_band = 'combined') AS coverage_records,
+               SUM(n_records) FILTER (WHERE accuracy_band = 'combined')
                    = (SELECT COUNT(*) FROM clean WHERE accuracy_band IN ('1km', '5km', 'unknown')) AS coverage_match
         FROM coverage
         """).show()
@@ -150,12 +152,12 @@ if __name__ == "__main__":
 
     con.sql("""
         SELECT COUNT(*) AS n_rows,
-               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band <> 'coverage') AS level1_total,
+               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band <> 'combined') AS level1_total,
                (SELECT COUNT(*) FROM clean) AS clean_rows,
-               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band <> 'coverage')
+               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band <> 'combined')
                    = (SELECT COUNT(*) FROM clean) AS totals_match,
-               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band = 'coverage') AS coverage_total,
-               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band = 'coverage')
+               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band = 'combined') AS coverage_total,
+               SUM(n_all) FILTER (WHERE kingdom IS NULL AND accuracy_band = 'combined')
                    = (SELECT COUNT(*) FROM clean WHERE accuracy_band IN ('1km', '5km', 'unknown')) AS coverage_match
         FROM square_effort
     """).show()

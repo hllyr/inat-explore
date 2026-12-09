@@ -97,18 +97,18 @@ def test_coverage_counts():
 
     assert rows == [
         ('Erithacus rubecula', 2024, 540000, 250000, '1km',      3, 2),
-        ('Erithacus rubecula', 2024, 540000, 250000, 'coverage', 4, 2),
+        ('Erithacus rubecula', 2024, 540000, 250000, 'combined', 4, 2),
         ('Erithacus rubecula', 2024, 540000, 250000, 'unknown',  1, 1),
         ('Erithacus rubecula', 2024, 550000, 250000, '1km',      1, 1),
-        ('Erithacus rubecula', 2024, 550000, 250000, 'coverage', 1, 1),
+        ('Erithacus rubecula', 2024, 550000, 250000, 'combined', 1, 1),
         ('Erithacus rubecula', 2024, 560000, 250000, '1km',      1, 0),
-        ('Erithacus rubecula', 2024, 560000, 250000, 'coverage', 1, 0),
+        ('Erithacus rubecula', 2024, 560000, 250000, 'combined', 1, 0),
         ('Erithacus rubecula', 2025, 540000, 250000, '1km',      1, 1),
-        ('Erithacus rubecula', 2025, 540000, 250000, 'coverage', 1, 1),
+        ('Erithacus rubecula', 2025, 540000, 250000, 'combined', 1, 1),
         ('Rana temporaria',    2024, 540000, 250000, '1km',      1, 1),
-        ('Rana temporaria',    2024, 540000, 250000, 'coverage', 1, 1),
+        ('Rana temporaria',    2024, 540000, 250000, 'combined', 1, 1),
         ('Turdus merula',      2024, 540000, 250000, '1km',      1, 1),
-        ('Turdus merula',      2024, 540000, 250000, 'coverage', 1, 1),
+        ('Turdus merula',      2024, 540000, 250000, 'combined', 1, 1),
     ]
 
 def test_species_info():
@@ -164,6 +164,6 @@ def test_square_effort_coverage_counts_observer_once():
 
     assert rows == [
         ('1km',      5, 2),   # alice and bob
-        ('coverage', 6, 2),   # alice counted once across both bands
+        ('combined', 6, 2),   # alice counted once across both bands
         ('unknown',  1, 1),   # alice
     ]
