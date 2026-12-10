@@ -87,7 +87,16 @@ def get_species(name: str):
 @app.get("/coverage/{name}")
 def get_coverage(name: str, year: int):
     con = duckdb.connect(DB_PATH, read_only=True)
-    rows = con.execute(COVERAGE_SQL,[name, year]).fetchall()
+    result = con.execute(COVERAGE_SQL,[name, year])
+    names = [col[0] for col in result.description]
+    rows = result.fetchall()
     con.close()
+    
+    squares = []
 
-    return rows
+    for row in rows:
+        squares.append(dict(zip(names, row)))
+
+    return squares
+
+
