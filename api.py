@@ -2,6 +2,11 @@ import duckdb
 from fastapi import FastAPI, HTTPException
 
 DB_PATH = "gbif-uk/inat.duckdb"
+CHECK_SPECIES = """
+    SELECT species 
+    FROM species_info
+    WHERE species = ?
+"""
 COVERAGE_SQL = """
     SELECT
         c.e10, c.n10,
@@ -86,14 +91,21 @@ def get_species(name: str):
 
 @app.get("/coverage/{name}")
 def get_coverage(name: str, year: int):
+
     con = duckdb.connect(DB_PATH, read_only=True)
+
+    # check if species exists
+    species_row = con.execute(CHECK_SPECIES,[name]).fetchone()
+    if species_row is None:
+        con.close()
+        raise HTTPException(status_code=404, detail="Species not found")
+
     result = con.execute(COVERAGE_SQL,[name, year])
     names = [col[0] for col in result.description]
     rows = result.fetchall()
     con.close()
     
     squares = []
-
     for row in rows:
         squares.append(dict(zip(names, row)))
 
