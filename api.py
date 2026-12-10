@@ -85,6 +85,9 @@ def get_species(name: str):
     }
 
 @app.get("/coverage/{name}")
-def get_coverage(name: str):
-    
+def get_coverage(name: str, year: int):
+    con = duckdb.connect(DB_PATH, read_only=True)
+    rows = con.execute(COVERAGE_SQL,[name, year]).fetchall()
+    con.close()
 
+    return rows
